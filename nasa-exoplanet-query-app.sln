@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36414.22
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12405.243
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "nasa-exoplanet-query-app", "nasa-exoplanet-query-app\nasa-exoplanet-query-app.csproj", "{418B4F58-0345-42E8-8988-ED1EE190FD90}"
 EndProject
@@ -10,6 +10,13 @@ EndProject
 Project("{C7167F0D-BC9F-4E6E-AFE1-012C56B48DB5}") = "nasa-exoplanet-query-app-packaging", "nasa-exoplanet-query-app-packaging\nasa-exoplanet-query-app-packaging.wapproj", "{E066797E-BCD9-4E9D-B66C-8883F39FB0A7}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OrbitalGeometryNative", "OrbitalGeometryNative\OrbitalGeometryNative.vcxproj", "{B9C8363F-EB6A-4F3A-813B-D6480AF81113}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "nasa-exoplanet-web-app", "nasa-exoplanet-web-app\nasa-exoplanet-web-app.csproj", "{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{C9B9ABFE-73CB-4EE0-89C4-D1B874128745}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -113,6 +120,26 @@ Global
 		{B9C8363F-EB6A-4F3A-813B-D6480AF81113}.Release|x64.ActiveCfg = Release|x64
 		{B9C8363F-EB6A-4F3A-813B-D6480AF81113}.Release|x64.Build.0 = Release|x64
 		{B9C8363F-EB6A-4F3A-813B-D6480AF81113}.Release|x86.ActiveCfg = Release|x64
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|ARM.ActiveCfg = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|ARM.Build.0 = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|x64.Build.0 = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Debug|x86.Build.0 = Debug|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|ARM.ActiveCfg = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|ARM.Build.0 = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|ARM64.Build.0 = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|x64.ActiveCfg = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|x64.Build.0 = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|x86.ActiveCfg = Release|Any CPU
+		{F8F89E1C-FBB4-44BF-9BBC-1198F95BC9A6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

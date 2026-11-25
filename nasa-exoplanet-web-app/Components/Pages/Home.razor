@@ -1,0 +1,47 @@
+@page "/"
+@rendermode InteractiveServer
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Exoplanet Query</PageTitle>
+
+<button @onclick="ToggleTheme">Toggle Theme</button>
+
+<h1 class="text-center mt-0">Exoplanet Query App</h1>
+
+<div class="button-container">
+    <button class="large-button" @onclick="GoToQuery">
+        <span class="icon">🔍</span>
+        <span class="text">Query</span>
+    </button>
+    <button class="large-button" @onclick="GoToVisualizer">
+        <span class="icon">📊</span>
+        <span class="text">Visualizer</span>
+    </button>
+</div>
+
+@code {
+    private bool isThemeDark = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (firstRender) {
+            var theme = await JSRuntime.InvokeAsync<string>("getPreferredTheme");
+            await JSRuntime.InvokeVoidAsync("setTheme", theme);
+            StateHasChanged(); // Ensure the UI updates with the correct theme
+        }
+    }
+
+    private async Task ToggleTheme() {
+        isThemeDark = !isThemeDark;
+        var theme = isThemeDark ? "dark-mode" : "light-mode";
+        await JSRuntime.InvokeVoidAsync("setTheme", theme);
+    }
+
+    private void GoToQuery() {
+        NavigationManager.NavigateTo("/query");
+    }
+
+    private void GoToVisualizer() {
+        NavigationManager.NavigateTo("/visualizer");
+    }
+}
