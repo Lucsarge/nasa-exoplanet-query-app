@@ -2,12 +2,13 @@
     display: flex;
     justify-content: space-around;
     align-items: center;
-    height: 100vh; /* Full viewport height */
+    height: 100vh;
     flex-direction: row;
 }
 
 .large-button {
-    width: 30%;
+    width: 40%;
+    max-width: 300px;
     height: auto;
     font-size: 24px;
     margin: 20px 20px;
@@ -35,6 +36,6 @@
 }
 
 .text {
-    font-size: 24px; /* Adjust as needed */
+    font-size: 24px;
     margin-bottom: 10px;
 }

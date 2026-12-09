@@ -1,0 +1,13 @@
+.filter-option {
+    display: flex;
+    flex-direction: column;
+}
+
+.test-label{
+
+}
+
+.test-control{
+    width: fit-content;
+    /*min-width: 100%;*/
+}
