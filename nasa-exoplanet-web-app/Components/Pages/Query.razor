@@ -1,65 +1,169 @@
 @page "/query"
+
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Components.QuickGrid
+@using System.Text.Json.Serialization
 @using nasa_exoplanet_shared
+@using nasa_exoplanet_web_app.Services
+@inject NavigationManager Navigation
+@inject ExoplanetDataService ExoplanetDataService
+@inject HttpClient Http
 
 <PageTitle>Query</PageTitle>
 
-<h1>Query</h1>
+<div class="query-container">
+    <h1>Query</h1>
 
-<div class="filter-option">
-    <label class="test-label" style="display: flex; flex-direction: column;" for="exoPlanetName">Exoplanet Name:</label>
-    <select class="test-control" id="exoPlanetName" @bind="selectedExoPlanetName">
-        @foreach (var name in exoplanetNames)
-        {
-            <option value="@name">@name</option>
-        }
-    </select>
+    <div class="filter-container">
+        <div class="filter-option">
+            <label class="filter-label" style="display: flex; flex-direction: column;" for="hostName">Host Name:</label>
+            @* <select id="hostName" @bind="selectedHostName">
+                @foreach (var name in hostNames)
+                {
+                    <option value="@name">@name</option>
+                }
+            </select> *@
+            <VirtualDropdown AllItems="hostNames.Select((name, index) => new VirtualDropdown.OptionItem(index, name)).ToList()"
+                             SelectedId="@selectedHostNameIndex"
+                             SelectedIdChanged="@OnSelectedHostNameChanged"/>
+        </div>
+        <div class="filter-option">
+            <label class="filter-label" style="display: flex; flex-direction: column;" for="discoveryYear">Discovery Year:</label>
+            <select id="discoveryYear" @bind="selectedDiscoveryYear">
+                @foreach (var year in discoveryYears)
+                {
+                    <option value="@year">@year</option>
+                }
+            </select>
+        </div>
+        <div class="filter-option">
+            <label class="filter-label" style="display: flex; flex-direction: column;" for="discoveryFacility">Discovery Facility:</label>
+            <select id="discoveryFacility" @bind="selectedDiscoveryFacility">
+                @foreach (var facility in discoveryFacilities)
+                {
+                    <option value="@facility">@facility</option>
+                }
+            </select>
+        </div>
+        <div class="filter-option">
+            <label class="filter-label" style="display: flex; flex-direction: column;" for="discoveryMethod">Discovery Method:</label>
+            <select id="discoveryMethod" @bind="selectedDiscoveryMethod">
+                @foreach (var method in discoveryMethods)
+                {
+                    <option value="@method">@method</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="quick-grid-container">
+        <QuickGrid class="quick-grid" ItemsProvider="@exoplanetProvider" Virtualize="true" ItemSize="20">
+            <PropertyColumn Property="@(p => p.PlanetName)" Title="Planet Name" Sortable="true" />
+            <PropertyColumn Property="@(p => p.DiscoveryYear)" Title="Discovery Year" Sortable="true" />
+            <PropertyColumn Property="@(p => p.DiscoveryFacility)" Title="Discovery Facility" Sortable="true" />
+            <PropertyColumn Property="@(p => p.DiscoveryMethod)" Title="Discovery Method" Sortable="true" />
+        </QuickGrid>
+    </div>
 </div>
 
-<QuickGrid Items="people">
-    <PropertyColumn Property="@(p => p.PersonId)" Sortable="true" />
-    <PropertyColumn Property="@(p => p.Name)" Sortable="true" />
-    <PropertyColumn Property="@(p => p.PromotionDate)" Format="yyyy-MM-dd" Sortable="true" />
-</QuickGrid>
-
-<QuickGrid Items="planets">
-    <PropertyColumn Property="@(p => p.Name)" Sortable="true" />
-    <PropertyColumn Property="@(p => p.HostStar)" Sortable="true" />
-    <PropertyColumn Property="@(p => p.DiscoveryMethod)" Sortable="true" />
-    <PropertyColumn Property="@(p => p.DiscoveryYear)" Sortable="true" />
-</QuickGrid>
-
 @code {
-    private record Person(int PersonId, string Name, DateOnly PromotionDate);
+    private string selectedHostName = ExoplanetTAPHelper.NOT_SPECIFIED;
+    private string selectedDiscoveryMethod = ExoplanetTAPHelper.NOT_SPECIFIED;
+    private string selectedDiscoveryYear = ExoplanetTAPHelper.NOT_SPECIFIED;
+    private string selectedDiscoveryFacility = ExoplanetTAPHelper.NOT_SPECIFIED;
 
-    private IQueryable<Person> people = new[]
-    {
-        new Person(10895, "Jean Martin", new DateOnly(1985, 3, 16)),
-        new Person(10944, "António Langa", new DateOnly(1991, 12, 1)),
-        new Person(11203, "Julie Smith", new DateOnly(1958, 10, 10)),
-        new Person(11205, "Nur Sari", new DateOnly(1922, 4, 27)),
-        new Person(11898, "Jose Hernandez", new DateOnly(2011, 5, 3)),
-        new Person(12130, "Kenji Sato", new DateOnly(2004, 1, 9)),
-    }.AsQueryable();
+    private int? selectedHostNameIndex = 0;
+    private string[] hostNames = new string[0];
+    private string[] discoveryMethods = new string[0];
+    private string[] discoveryYears = new string[0];
+    private string[] discoveryFacilities = new string[0];
 
-    private record Planet(string Name, string HostStar, string DiscoveryMethod, int DiscoveryYear);
+    private List<ExoPlanetData>? exoplanets;
+    private IQueryable<ExoPlanetData>? exoplanetItems;
 
-    private IQueryable<Planet> planets = new[]
-    {
-        new Planet("Kepler-22b", "Kepler-22", "Transit", 2011),
-        new Planet("HD 209458 b", "HD 209458", "Transit", 1999),
-        new Planet("51 Pegasi b", "51 Pegasi", "Radial Velocity", 1995),
-        new Planet("GJ 1214 b", "GJ 1214", "Transit", 2009),
-        new Planet("WASP-12b", "WASP-12", "Transit", 2008),
-        new Planet("Kepler-186f", "Kepler-186", "Transit", 2014),
-    }.AsQueryable();
+    private string searchFilter = string.Empty;
+    private string? lastFilter;
+    private int? numResults;
+    GridItemsProvider<ExoPlanetData>? exoplanetProvider;
 
-    private string[] exoplanetNames = new[]{
-        ExoplanetTAPHelper.NOT_SPECIFIED,
-        "Kepler-22b",
-    };
-    private string selectedExoPlanetName = ExoplanetTAPHelper.NOT_SPECIFIED;
-    // private IQueryable<ExoPlanetData> exoplanets = new IQueryable<ExoPlanetData>().AsQueryable();
+    protected override async Task OnInitializedAsync() {
+        // hostNames = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.HOST_NAME)).ToArray();
+        for (int i = 0; i < 100; i++) {
+            hostNames = hostNames.Append($"Host {i + 1}").ToArray();
+        }
+        // discoveryFacilities = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_FACILITY)).ToArray();
+        // discoveryYears = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_YEAR)).ToArray();
+        // discoveryMethods = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_METHOD)).ToArray();
+
+        // exoplanetItems = new List<ExoPlanetData>().AsQueryable();
+        // for (int i = 0; i < 100; i++) {
+        //     exoplanetItems = exoplanetItems.Append(new ExoPlanetData {
+        //         PlanetName = $"Planet {i + 1}",
+        //         DiscoveryYear = 2000 + (i % 20),
+        //         DiscoveryFacility = $"Facility {i % 5 + 1}",
+        //         DiscoveryMethod = $"Method {i % 3 + 1}"
+        //     });
+        // }
+        //exoplanetProvider = FetchExoplanetDataAsync;
+    }
+
+    private async ValueTask<GridItemsProviderResult<ExoPlanetData>> FetchExoplanetDataAsync(GridItemsProviderRequest<ExoPlanetData> request) {
+        Console.WriteLine("**!!**!!The FetchExoplanetDataAsync method was called.");
+        try {
+            // 1. Fetch the dataset once from pscomppars (1 row per confirmed planet, ~5,800 rows)
+            if (exoplanets is null) {
+                string adql = "SELECT pl_name, hostname, discoverymethod, disc_year, disc_facility FROM pscomppars";
+                string url = $"{ExoplanetTAPHelper.EXOPLANET_ARCHIVE_BASE_URL}{Uri.EscapeDataString(adql)}&format=json";
+
+                exoplanets = await Http.GetFromJsonAsync<List<ExoPlanetData>>(url, request.CancellationToken) ?? new List<ExoPlanetData>();
+            }
+
+            // 2. Apply search filter in-memory
+            IEnumerable<ExoPlanetData> query = exoplanets;
+            string trimmedFilter = searchFilter.Trim();
+            if (!string.IsNullOrWhiteSpace(trimmedFilter)) {
+                query = query.Where(p => p.PlanetName?.Contains(trimmedFilter, StringComparison.OrdinalIgnoreCase) == true);
+            }
+
+            // 3. Apply QuickGrid sorting dynamically
+            var sortProperty = request.GetSortByProperties().FirstOrDefault();
+            if (sortProperty.PropertyName is not null) {
+                bool desc = sortProperty.Direction == SortDirection.Descending;
+                query = sortProperty.PropertyName switch {
+                    nameof(ExoPlanetData.PlanetName) => desc ? query.OrderByDescending(p => p.PlanetName) : query.OrderBy(p => p.PlanetName),
+                    nameof(ExoPlanetData.DiscoveryYear) => desc ? query.OrderByDescending(p => p.DiscoveryYear) : query.OrderBy(p => p.DiscoveryYear),
+                    nameof(ExoPlanetData.DiscoveryFacility) => desc ? query.OrderByDescending(p => p.DiscoveryFacility) : query.OrderBy(p => p.DiscoveryFacility),
+                    nameof(ExoPlanetData.DiscoveryMethod) => desc ? query.OrderByDescending(p => p.DiscoveryMethod) : query.OrderBy(p => p.DiscoveryMethod),
+                    _ => query.OrderBy(p => p.PlanetName)
+                };
+            }
+            else {
+                query = query.OrderBy(p => p.PlanetName);
+            }
+
+            // 4. Materialize total count and return the requested viewport slice
+            var filteredList = query.ToList();
+            var pageItems = filteredList
+                .Skip(request.StartIndex)
+                .Take(request.Count ?? 20)
+                .ToList();
+
+            return GridItemsProviderResult.From(pageItems, filteredList.Count);
+        }
+        catch (OperationCanceledException) {
+            return GridItemsProviderResult.From(Array.Empty<ExoPlanetData>(), 0);
+        }
+    }
+
+    private async Task OnSelectedHostNameChanged(int? selectedId) {
+        if (selectedId.HasValue) {
+            selectedHostName = hostNames[selectedId.Value];
+        }
+    }
+
+    private class CountResult {
+        [JsonPropertyName("total")]
+        public int Total { get; set; }
+    }
 }

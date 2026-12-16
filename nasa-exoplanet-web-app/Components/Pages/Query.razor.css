@@ -1,13 +1,33 @@
+.query-container{
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.filter-container {
+    display: flex;
+    flex-direction: row;
+    border: solid 2px cyan;
+}
+
 .filter-option {
     display: flex;
     flex-direction: column;
 }
 
-.test-label{
-
+.quick-grid-container {
+    flex: 1;
+    overflow-y: auto;
+    border: solid 2px green;
 }
 
-.test-control{
-    width: fit-content;
-    /*min-width: 100%;*/
+::deep thead {
+    position: sticky;
+    top: 0;
+    background-color: #eee;
+}
+
+/*stripe effect*/
+::deep tr:nth-child(even) {
+    background: rgba(255,255,255,0.4);
 }

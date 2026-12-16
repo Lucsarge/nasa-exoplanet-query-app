@@ -1,0 +1,111 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@inject IJSRuntime JSRuntime
+
+<div class="position-relative" style="width: 300px;">
+    <input type="text"
+           class="form-control"
+           placeholder="@($"Search {AllItems.Count} items...")"
+           @bind="searchText"
+           @bind:event="oninput"
+           @onfocus="() => isOpen = true"
+           @onblur="() => isOpen = false"
+           @ref="searchInput"
+           @onkeydown="HandleSearchInputKeyDown"/>
+
+    @if (isOpen) {
+        <div class="border rounded bg-white shadow-sm position-absolute w-100 mt-1"
+             style="max-height: 250px; overflow-y: auto; z-index: 1000;"
+             @ref="dropdownContainer"
+             @onkeydown="HandleDropdownKeyDown">
+
+            @if (!FilteredItems.Any()) {
+                <div class="p-2 text-muted">No matches found</div>
+            }
+            else {
+                <Virtualize Items="@FilteredItems" Context="item" ItemSize="36">
+                    <div class="px-3 py-2 dropdown-item"
+                         style="cursor: pointer; height: 36px;"
+                         @onclick="() => SelectItem(item)"
+                         @onmousedown="() => SelectItem(item)"
+                         tabindex="0"
+                         @onfocus="() => focusedItem = item"
+                         @onblur="() => focusedItem = null">
+                         @item.Name
+                    </div>
+                </Virtualize>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<OptionItem> AllItems { get; set; } = new();
+    [Parameter] public int? SelectedId { get; set; }
+    [Parameter] public EventCallback<int?> SelectedIdChanged { get; set; }
+
+    private OptionItem? focusedItem;
+    private ElementReference dropdownContainer;
+    private ElementReference searchInput;
+
+    private string searchText = string.Empty;
+    private bool isOpen = false;
+
+    private List<OptionItem> FilteredItems => string.IsNullOrWhiteSpace(searchText)
+        ? AllItems
+        : AllItems.Where(x => x.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private async Task SelectItem(OptionItem item) {
+        Console.WriteLine("Item has been selected: " + item.Name);
+        SelectedId = item.Id;
+        searchText = item.Name;
+        isOpen = false;
+        await SelectedIdChanged.InvokeAsync(SelectedId);
+    }
+
+    private void HandleDropdownKeyDown(KeyboardEventArgs e) {
+        if (e.Key == "ArrowDown") {
+            MoveFocus(1);
+        }
+        else if (e.Key == "ArrowUp") {
+            MoveFocus(-1);
+        }
+        else if (e.Key == "Enter" && focusedItem != null) {
+            SelectItem(focusedItem);
+        }
+    }
+
+    private void HandleSearchInputKeyDown(KeyboardEventArgs e) {
+        if (e.Key == "ArrowDown" && isOpen && FilteredItems.Any()) {
+            MoveFocus(1);
+            _ = JSRuntime.InvokeVoidAsync("preventDefault", e);
+        }
+    }
+
+    private void MoveFocus(int direction) {
+        if (!FilteredItems.Any()) return;
+
+        int currentIndex = focusedItem != null ? FilteredItems.IndexOf(focusedItem) : -1;
+        int newIndex = currentIndex + direction;
+
+        if (newIndex < 0) newIndex = FilteredItems.Count - 1;
+        if (newIndex >= FilteredItems.Count) newIndex = 0;
+
+        focusedItem = FilteredItems[newIndex];
+        _ = JSRuntime.InvokeVoidAsync("focusElement", dropdownContainer, newIndex);
+    }
+
+    public record OptionItem(int Id, string Name);
+}
+
+<script>
+    window.preventDefault = function (event) {
+        event.preventDefault();
+    };
+
+    window.focusElement = function (element, index) {
+        const items = element.querySelectorAll('.dropdown-item');
+        if (items.length > 0) {
+            items[index].focus();
+        }
+    };
+</script>
