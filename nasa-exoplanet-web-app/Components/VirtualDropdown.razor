@@ -1,22 +1,26 @@
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @inject IJSRuntime JSRuntime
 
-<div class="position-relative" style="width: 300px;">
-    <input type="text"
-           class="form-control"
-           placeholder="@($"Search {AllItems.Count} items...")"
-           @bind="searchText"
-           @bind:event="oninput"
-           @onfocus="() => isOpen = true"
-           @onblur="() => isOpen = false"
-           @ref="searchInput"
-           @onkeydown="HandleSearchInputKeyDown"/>
+<div
+    class="position-relative"
+    style="width: 300px;">
+    <input
+        @ref="dropdownInput"
+        type="text"
+        class="form-control"
+        placeholder="@($"Search {AllItems.Count} items...")"
+        @bind="searchText"
+        @onfocus="HandleInputFocus"
+        @onblur="HandleInputBlur"
+        @onkeydown="HandleInputKeyDown"
+        @oninput="HandleInputInput"
+        />
 
     @if (isOpen) {
         <div class="border rounded bg-white shadow-sm position-absolute w-100 mt-1"
              style="max-height: 250px; overflow-y: auto; z-index: 1000;"
-             @ref="dropdownContainer"
-             @onkeydown="HandleDropdownKeyDown">
+             @onmousedown:preventDefault
+             tabindex="-1">
 
             @if (!FilteredItems.Any()) {
                 <div class="p-2 text-muted">No matches found</div>
@@ -25,11 +29,8 @@
                 <Virtualize Items="@FilteredItems" Context="item" ItemSize="36">
                     <div class="px-3 py-2 dropdown-item"
                          style="cursor: pointer; height: 36px;"
-                         @onclick="() => SelectItem(item)"
-                         @onmousedown="() => SelectItem(item)"
-                         tabindex="0"
-                         @onfocus="() => focusedItem = item"
-                         @onblur="() => focusedItem = null">
+                         @onmousedown="() => HandleOptionMouseDown(item)"
+                         @onmouseup="() => HandleOptionMouseUp(item)">
                          @item.Name
                     </div>
                 </Virtualize>
@@ -42,10 +43,11 @@
     [Parameter] public List<OptionItem> AllItems { get; set; } = new();
     [Parameter] public int? SelectedId { get; set; }
     [Parameter] public EventCallback<int?> SelectedIdChanged { get; set; }
+    [Parameter] public EventCallback<string> InputTextChanged { get; set; }
 
     private OptionItem? focusedItem;
     private ElementReference dropdownContainer;
-    private ElementReference searchInput;
+    private ElementReference dropdownInput;
 
     private string searchText = string.Empty;
     private bool isOpen = false;
@@ -54,58 +56,53 @@
         ? AllItems
         : AllItems.Where(x => x.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToList();
 
+    private void HandleInputFocus(FocusEventArgs e) {
+        Console.WriteLine("HandleInputFocus");
+        isOpen = true;
+    }
+    private void HandleInputBlur(FocusEventArgs e) {
+        Console.WriteLine("HandleInputBlur");
+        isOpen = false;
+    }
+
+    private void HandleInputKeyDown(KeyboardEventArgs e) {
+        if (e.Key == "Escape") {
+            JSRuntime.InvokeVoidAsync("blurElement", dropdownInput);
+        }
+    }
+
+    private Task HandleInputInput(ChangeEventArgs e) {
+        Console.WriteLine("HandleInputInput: " + e.Value);
+        searchText = e.Value?.ToString() ?? string.Empty;
+        return InputTextChanged.InvokeAsync(searchText);
+    }
+
+    private void HandleOptionMouseDown(OptionItem item) {
+        Console.WriteLine("HandleOptionMouseDown: " + item.Id);
+    }
+
+    private void HandleOptionMouseUp(OptionItem item) {
+        Console.WriteLine("HandleOptionMouseUp: " + item.Id);
+        // TODO: bug where the selected item isn't updating the dropdown options and you just see all of them when you click back on the input
+        _ = SelectItem(item);
+    }
+
     private async Task SelectItem(OptionItem item) {
-        Console.WriteLine("Item has been selected: " + item.Name);
+        Console.WriteLine("SelectItem: " + item.Name);
         SelectedId = item.Id;
         searchText = item.Name;
         isOpen = false;
-        await SelectedIdChanged.InvokeAsync(SelectedId);
-    }
-
-    private void HandleDropdownKeyDown(KeyboardEventArgs e) {
-        if (e.Key == "ArrowDown") {
-            MoveFocus(1);
-        }
-        else if (e.Key == "ArrowUp") {
-            MoveFocus(-1);
-        }
-        else if (e.Key == "Enter" && focusedItem != null) {
-            SelectItem(focusedItem);
-        }
-    }
-
-    private void HandleSearchInputKeyDown(KeyboardEventArgs e) {
-        if (e.Key == "ArrowDown" && isOpen && FilteredItems.Any()) {
-            MoveFocus(1);
-            _ = JSRuntime.InvokeVoidAsync("preventDefault", e);
-        }
-    }
-
-    private void MoveFocus(int direction) {
-        if (!FilteredItems.Any()) return;
-
-        int currentIndex = focusedItem != null ? FilteredItems.IndexOf(focusedItem) : -1;
-        int newIndex = currentIndex + direction;
-
-        if (newIndex < 0) newIndex = FilteredItems.Count - 1;
-        if (newIndex >= FilteredItems.Count) newIndex = 0;
-
-        focusedItem = FilteredItems[newIndex];
-        _ = JSRuntime.InvokeVoidAsync("focusElement", dropdownContainer, newIndex);
+        await InputTextChanged.InvokeAsync(searchText);
+        await JSRuntime.InvokeVoidAsync("blurElement", dropdownInput);
     }
 
     public record OptionItem(int Id, string Name);
 }
 
 <script>
-    window.preventDefault = function (event) {
-        event.preventDefault();
-    };
-
-    window.focusElement = function (element, index) {
-        const items = element.querySelectorAll('.dropdown-item');
-        if (items.length > 0) {
-            items[index].focus();
+    window.blurElement = (element) => {
+        if (element) {
+            element.blur();
         }
     };
 </script>

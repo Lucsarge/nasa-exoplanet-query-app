@@ -4,8 +4,9 @@ namespace nasa_exoplanet_shared {
     // Additional reference: https://www.ivoa.net/documents/TAP/20190927/REC-TAP-1.1.html
     // Additional reference: https://www.ivoa.net/documents/ADQL/20180112/PR-ADQL-2.1-20180112.html
     public static class ExoplanetTAPHelper {
-        //public static readonly string EXOPLANET_ARCHIVE_BASE_URL = "https://exoplanetarchive.ipac.caltech.edu/cgi-bin/nstedAPI/nph-nstedAPI?";
         public static readonly string PlANETARY_SYSTEMS_TABLE = "ps";
+        public static readonly string PLANETARY_SYSTEMS_COMPOSITE_TABLE = "pscomppars";
+
         public static readonly string NOT_SPECIFIED = "N/S";
 
         public const string PLANET_NAME = "pl_name";
@@ -32,6 +33,14 @@ namespace nasa_exoplanet_shared {
                                        {format}";
 
             return requestString;
+        }
+
+        public static string GetPSCompArsUniqueColumnValuesRequestString(string selectParam = "*", string format = FORMAT_CSV) {
+            return @$"{EXOPLANET_ARCHIVE_BASE_URL}
+                        select+distinct+{selectParam}
+                        +from+{PLANETARY_SYSTEMS_COMPOSITE_TABLE}
+                        +order+by+{selectParam}+asc
+                        {format}";
         }
 
         public static string GetPSFilteredResultsRequestString(string hostName, string discFacility, string discYear, string discMethod, string format = FORMAT_JSON) {
@@ -96,6 +105,19 @@ namespace nasa_exoplanet_shared {
             requestString += format; // append the file format
 
             return requestString;
+        }
+
+        public static string GetPSCompArsResultsRequestString(string format = FORMAT_JSON) {
+            return @$"{EXOPLANET_ARCHIVE_BASE_URL}
+                                    select+{PLANET_NAME},
+                                            {HOST_NAME},
+                                            {DISC_FACILITY},
+                                            {DISC_YEAR},
+                                            {DISC_METHOD},
+                                            {STAR_COUNT},
+                                            {PLANET_COUNT},
+                                            {MOON_COUNT}+
+                                    from+{PLANETARY_SYSTEMS_COMPOSITE_TABLE}+{format}";
         }
     }
 }

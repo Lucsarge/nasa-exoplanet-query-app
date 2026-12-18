@@ -19,10 +19,9 @@ namespace nasa_exoplanet_web_app.Services {
             return values.AsQueryable();
         }
 
-        public async Task<IQueryable<ExoPlanetData>> GetDataAsync() {
-            string requestString = ExoplanetTAPHelper.GetPSFilteredResultsRequestString(ExoplanetTAPHelper.NOT_SPECIFIED, ExoplanetTAPHelper.NOT_SPECIFIED, ExoplanetTAPHelper.NOT_SPECIFIED, ExoplanetTAPHelper.NOT_SPECIFIED);
-                        var data = await _httpClient.GetFromJsonAsync<List<ExoPlanetData>>(requestString);
-            return data.AsQueryable();
+        public async Task<List<ExoPlanetData>> GetDataAsync() {
+            var data = await _httpClient.GetFromJsonAsync<List<ExoPlanetData>>(ExoplanetTAPHelper.GetPSCompArsResultsRequestString());
+            return data;
         }
     }
 }
