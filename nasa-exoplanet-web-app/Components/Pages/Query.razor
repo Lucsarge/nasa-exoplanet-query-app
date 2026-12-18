@@ -6,6 +6,7 @@
 @using System.Text.Json.Serialization
 @using nasa_exoplanet_shared
 @using nasa_exoplanet_web_app.Services
+@using System.Diagnostics
 @inject NavigationManager Navigation
 @inject ExoplanetDataService ExoplanetDataService
 @inject HttpClient Http
@@ -41,7 +42,6 @@
                              InputTextChanged="(newFacility) => { InputChanged(ref selectedDiscoveryFacility, newFacility); }" />
         </div>
     </div>
-
     <div class="quick-grid-container">
         <QuickGrid class="quick-grid" Items="@exoplanetsFiltered" Virtualize="true" ItemSize="20">
             <PropertyColumn Property="@(p => p.HostName)" Title="Host Name" Sortable="true" />
@@ -50,6 +50,11 @@
             <PropertyColumn Property="@(p => p.DiscoveryFacility)" Title="Discovery Facility" Sortable="true" />
         </QuickGrid>
     </div>
+    @* @if (exoplanetsFiltered == null) {
+        <p>Loading...</p>
+    }
+    else {
+    } *@
 </div>
 
 @code {
@@ -65,89 +70,51 @@
 
     private List<ExoPlanetData>? exoplanets;
     private IQueryable<ExoPlanetData>? exoplanetsFiltered;
-    private IQueryable<ExoPlanetData>? exoplanetItems;
-
-    private string searchFilter = string.Empty;
-    private string? lastFilter;
-    private int? numResults;
-    GridItemsProvider<ExoPlanetData>? exoplanetProvider;
 
     protected override async Task OnInitializedAsync() {
-        // hostNames = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.HOST_NAME)).ToArray();
-        for (int i = 0; i < 100; i++) {
-            hostNames = hostNames.Append($"Host {i + 1}").ToArray();
-        }
-        discoveryFacilities = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_FACILITY)).ToArray();
-        discoveryYears = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_YEAR)).ToArray();
-        discoveryMethods = (await ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_METHOD)).ToArray();
+        // for (int i = 0; i < 100; i++) {
+        //     hostNames = hostNames.Append($"Host {i + 1}").ToArray();
+        // }
+        _ = LoadColumnDataAsync(data => hostNames = data, ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.HOST_NAME));
+        _ = LoadColumnDataAsync(data => discoveryYears = data, ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_YEAR));
+        _ = LoadColumnDataAsync(data => discoveryMethods = data, ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_METHOD));
+        _ = LoadColumnDataAsync(data => discoveryFacilities = data, ExoplanetDataService.GetUniqueColumnValuesAsync(ExoplanetTAPHelper.DISC_FACILITY));
 
-        exoplanets = new List<ExoPlanetData>();
-        for (int i = 0; i < 100; i++) {
-            exoplanets.Add(new ExoPlanetData {
-                PlanetName = $"Planet {i + 1}",
-                HostName = $"Host {i + 1}",
-                DiscoveryYear = 2000 + (i % 20),
-                DiscoveryFacility = $"Facility {i % 5 + 1}",
-                DiscoveryMethod = $"Method {i % 3 + 1}"
-            });
-        }
-
-        //exoplanetProvider = FetchExoplanetDataAsync;
-
-        // exoplanets = await ExoplanetDataService.GetDataAsync();
-        exoplanetsFiltered = exoplanets.AsQueryable();
+        // exoplanets = new List<ExoPlanetData>();
+        // for (int i = 0; i < 100; i++) {
+        //     exoplanets.Add(new ExoPlanetData {
+        //         PlanetName = $"Planet {i + 1}",
+        //         HostName = $"Host {i + 1}",
+        //         DiscoveryYear = 2000 + (i % 20),
+        //         DiscoveryFacility = $"Facility {i % 5 + 1}",
+        //         DiscoveryMethod = $"Method {i % 3 + 1}"
+        //     });
+        // }
+        // _ = LoadGridData();
     }
 
-    private async ValueTask<GridItemsProviderResult<ExoPlanetData>> FetchExoplanetDataAsync(GridItemsProviderRequest<ExoPlanetData> request) {
-        Console.WriteLine("**!!**!!The FetchExoplanetDataAsync method was called.");
-        try {
-            // 1. Fetch the dataset once from pscomppars (1 row per confirmed planet, ~5,800 rows)
-            if (exoplanets is null) {
-                string adql = $"SELECT pl_name, hostname, discoverymethod, disc_year, disc_facility FROM {ExoplanetTAPHelper.PLANETARY_SYSTEMS_COMPOSITE_TABLE}";
-                string url = $"{ExoplanetTAPHelper.EXOPLANET_ARCHIVE_BASE_URL}{Uri.EscapeDataString(adql)}&format=json";
+    private async Task LoadColumnDataAsync(Action<string[]> setColumnData, Task<IQueryable<string>> loadDataTask) {
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        var data = await loadDataTask;
+        setColumnData(data.ToArray());
+        stopwatch.Stop();
+        Console.WriteLine($"LoadColumnDataAsync2 completed in {stopwatch.ElapsedMilliseconds} ms");
+        StateHasChanged();
+    }
 
-                exoplanets = await Http.GetFromJsonAsync<List<ExoPlanetData>>(url, request.CancellationToken) ?? new List<ExoPlanetData>();
-            }
-
-            // 2. Apply search filter in-memory
-            IEnumerable<ExoPlanetData> query = exoplanets;
-            string trimmedFilter = searchFilter.Trim();
-            if (!string.IsNullOrWhiteSpace(trimmedFilter)) {
-                query = query.Where(p => p.PlanetName?.Contains(trimmedFilter, StringComparison.OrdinalIgnoreCase) == true);
-            }
-
-            // 3. Apply QuickGrid sorting dynamically
-            var sortProperty = request.GetSortByProperties().FirstOrDefault();
-            if (sortProperty.PropertyName is not null) {
-                bool desc = sortProperty.Direction == SortDirection.Descending;
-                query = sortProperty.PropertyName switch {
-                    nameof(ExoPlanetData.PlanetName) => desc ? query.OrderByDescending(p => p.PlanetName) : query.OrderBy(p => p.PlanetName),
-                    nameof(ExoPlanetData.DiscoveryYear) => desc ? query.OrderByDescending(p => p.DiscoveryYear) : query.OrderBy(p => p.DiscoveryYear),
-                    nameof(ExoPlanetData.DiscoveryFacility) => desc ? query.OrderByDescending(p => p.DiscoveryFacility) : query.OrderBy(p => p.DiscoveryFacility),
-                    nameof(ExoPlanetData.DiscoveryMethod) => desc ? query.OrderByDescending(p => p.DiscoveryMethod) : query.OrderBy(p => p.DiscoveryMethod),
-                    _ => query.OrderBy(p => p.PlanetName)
-                };
-            }
-            else {
-                query = query.OrderBy(p => p.PlanetName);
-            }
-
-            // 4. Materialize total count and return the requested viewport slice
-            var filteredList = query.ToList();
-            var pageItems = filteredList
-                .Skip(request.StartIndex)
-                .Take(request.Count ?? 20)
-                .ToList();
-
-            return GridItemsProviderResult.From(pageItems, filteredList.Count);
-        }
-        catch (OperationCanceledException) {
-            return GridItemsProviderResult.From(Array.Empty<ExoPlanetData>(), 0);
-        }
+    private async Task LoadGridData() {
+        exoplanets = await ExoplanetDataService.GetDataAsync();
+        exoplanetsFiltered = exoplanets.AsQueryable();
+        StateHasChanged();
     }
 
     private void ApplyFilters() {
         Console.WriteLine("ApplyFilters called");
+//         Console.WriteLine($@"Filter the following:
+// Name: {!string.IsNullOrEmpty(selectedHostName)}
+// Year: {!string.IsNullOrEmpty(selectedDiscoveryYear)}
+// Method: {!string.IsNullOrEmpty(selectedDiscoveryMethod)}
+// Facility: {!string.IsNullOrEmpty(selectedDiscoveryFacility)}");
         if (exoplanets != null) {
             exoplanetsFiltered = exoplanets.Where(p =>
                                                     (string.IsNullOrEmpty(selectedHostName) || p.HostName.Contains(selectedHostName))

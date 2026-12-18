@@ -15,8 +15,7 @@ namespace nasa_exoplanet_web_app.Services {
             if (columnName != ExoplanetTAPHelper.DISC_YEAR) { // discovery year is an integer, so it doesn't have double quotes around it
                 values = values.Select(s => s.Substring(1, s.Length - 2)).ToArray(); // remove the double quotes around each element
             }
-            values[0] = ExoplanetTAPHelper.NOT_SPECIFIED; // replace the first element (the column name) with "N/S"
-            return values.AsQueryable();
+            return values.Skip(1).AsQueryable(); // skip the first element (the column name) and return the rest as an IQueryable
         }
 
         public async Task<List<ExoPlanetData>> GetDataAsync() {

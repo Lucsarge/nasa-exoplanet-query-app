@@ -77,18 +77,20 @@
         return InputTextChanged.InvokeAsync(searchText);
     }
 
+    // Method is used to prevent focus loss when clicking a dropdown option
     private void HandleOptionMouseDown(OptionItem item) {
         Console.WriteLine("HandleOptionMouseDown: " + item.Id);
     }
 
     private void HandleOptionMouseUp(OptionItem item) {
-        Console.WriteLine("HandleOptionMouseUp: " + item.Id);
-        // TODO: bug where the selected item isn't updating the dropdown options and you just see all of them when you click back on the input
+        Console.WriteLine($"HandleOptionMouseUp: {item.Id}, {item.Name}");
+        /// TODO: BUG where the selected item isn't updating the dropdown options,
+        /// you see an unfoltered list when focusing back on the input
         _ = SelectItem(item);
     }
 
     private async Task SelectItem(OptionItem item) {
-        Console.WriteLine("SelectItem: " + item.Name);
+        Console.WriteLine($"SelectItem: {item.Id}, {item.Name}");
         SelectedId = item.Id;
         searchText = item.Name;
         isOpen = false;
